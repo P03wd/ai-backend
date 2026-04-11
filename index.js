@@ -7,8 +7,10 @@ const app = express();
 // ✅ Enable CORS (MUST be before routes)
 app.use(
   cors({
-    origin: "http://localhost:3000", // frontend URL
+    origin: ["http://localhost:3000",
+    "https://ai-frontend-vf6b.vercel.app",], // frontend URL
     methods: ["GET", "POST"],
+    credentials: true,
   })
 );
 
