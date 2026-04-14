@@ -4,44 +4,51 @@ const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
 
-const processQuery = async (req, res) => {
+const processQuery = async (query, data) => {
   try {
-    const { question, data } = req.body;
+    // ✅ Safety checks
+    if (!query) return "There is no question to answer.";
+    if (!data || data.length === 0) return "No data available.";
 
-    // ✅ Convert data to readable format
+    // ✅ Convert dataset to string
     const dataset = JSON.stringify(data);
 
+    // ✅ AI Prompt
     const prompt = `
-You are a data analyst AI.
+You are a smart data analyst AI.
 
-You are given a dataset in JSON format:
+Dataset:
 ${dataset}
 
-User question:
-"${question}"
+User Question:
+"${query}"
 
 Instructions:
-- Always answer based ONLY on the dataset
-- Be clear and direct
-- If asking for "lowest", "highest", "average", calculate it
-- If asking details, include name, city, and sales
-- Do NOT ask user to repeat question
+- Answer ONLY using the dataset
+- Be short and clear
+- If "top" or "highest" → give highest sales
+- If "lowest" → give lowest sales
+- If "average" → calculate average
+- If "city" → include city name
+- Always include name and sales if relevant
+- Do NOT say "I don't know" unless truly not possible
 
 Answer:
 `;
 
+    // ✅ Call Groq AI
     const chatCompletion = await groq.chat.completions.create({
       messages: [{ role: "user", content: prompt }],
-      model: "llama-3.3-70b-versatile", // ✅ UPDATED MODEL
+      model: "llama-3.3-70b-versatile",
     });
 
     const answer = chatCompletion.choices[0]?.message?.content;
 
-    res.json({ answer });
+    return answer || "No response from AI";
 
   } catch (err) {
-    console.error("AI failed:", err);
-    res.status(500).json({ error: "AI error" });
+    console.error("🔥 AI CONTROLLER ERROR:", err);
+    return "AI failed to process the request.";
   }
 };
 
